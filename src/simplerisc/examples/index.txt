@@ -1,0 +1,13 @@
+01_arithmetic.asm
+02_constants_u_h.asm
+03_loop_sum.asm
+04_conditionals.asm
+05_array_sum.asm
+06_function_call.asm
+07_factorial_recursion.asm
+08_fibonacci.asm
+09_gcd.asm
+10_bit_tricks.asm
+11_bubble_sort.asm
+12_prime_check.asm
+13_stack_bug.asm
