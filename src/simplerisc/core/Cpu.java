@@ -241,16 +241,16 @@ public final class Cpu {
             statusMessage = "PC = " + hex(pc) + " does not point at an instruction";
             return null;
         }
-        StepTrace t = new StepTrace();
+        StepTrace t = new StepTrace(program);
         t.index = stats.instructions + 1;
         t.pc = pc;
         t.instruction = in;
         t.word = Encoding.encode(in);
         t.nextPc = pc + 4;
+        t.flagE0 = flagE;
+        t.flagGT0 = flagGT;
         t.flagE = flagE;
         t.flagGT = flagGT;
-        t.fetch = "PC = " + addr(pc) + ": read instruction word " + String.format("0x%08X", t.word)
-                + " from instruction memory; sequential next PC = " + addr(pc + 4);
         Undo u = new Undo();
         u.pc = pc;
         u.e = flagE;
@@ -304,25 +304,6 @@ public final class Cpu {
         return in.immediate ? in.effectiveImmediate() : regs[in.rs2];
     }
 
-    private String src2Text(Instruction in) {
-        if (!in.immediate) {
-            return Instruction.regName(in.rs2) + " = " + regs[in.rs2];
-        }
-        int v = in.effectiveImmediate();
-        switch (in.mod) {
-            case U:
-                return "immediate " + in.imm + " (zero-extended) = " + v;
-            case H:
-                return "immediate " + in.imm + " << 16 = " + v + " (" + hex(v) + ")";
-            default:
-                return "immediate " + v + (v < 0 ? " (sign-extended)" : "");
-        }
-    }
-
-    private static String nm(int r) {
-        return Instruction.regName(r);
-    }
-
     private void writeReg(int r, int value, StepTrace t, Undo u) {
         u.regIdx = r;
         u.regOld = regs[r];
@@ -334,105 +315,79 @@ public final class Cpu {
 
     private boolean execute(Instruction in, StepTrace t, Undo u) {
         int a, b, res;
-        String opsym;
         switch (in.op) {
             case ADD: case SUB: case MUL: case DIV: case MOD: case AND: case OR:
             case LSL: case LSR: case ASR: {
                 a = regs[in.rs1];
                 b = src2(in);
-                t.operands = "Decode " + in.mnemonic() + " (opcode " + bin5(in.op.code) + ", I=" + (in.immediate ? 1 : 0)
-                        + "). Read " + nm(in.rs1) + " = " + a + "; second operand: " + src2Text(in);
+                t.a = a;
+                t.b = b;
                 switch (in.op) {
-                    case ADD: res = a + b; opsym = "+"; t.english = "Add " + nm(in.rs1) + " and the second operand; put the sum in " + nm(in.rd); break;
-                    case SUB: res = a - b; opsym = "-"; t.english = "Subtract the second operand from " + nm(in.rs1) + "; put the difference in " + nm(in.rd); break;
-                    case MUL: res = a * b; opsym = "*"; t.english = "Multiply " + nm(in.rs1) + " by the second operand; put the product in " + nm(in.rd); break;
+                    case ADD: res = a + b; break;
+                    case SUB: res = a - b; break;
+                    case MUL: res = a * b; break;
                     case DIV:
                         if (b == 0) {
                             throw new ExecError("Division by zero: the divisor is 0. Check the value of the second operand before dividing.");
                         }
-                        res = a / b; opsym = "/"; t.english = "Divide " + nm(in.rs1) + " by the second operand (integer division); put the quotient in " + nm(in.rd);
+                        res = a / b;
                         break;
                     case MOD:
                         if (b == 0) {
                             throw new ExecError("Modulo by zero: the divisor is 0. Check the value of the second operand.");
                         }
-                        res = a % b; opsym = "%"; t.english = "Compute the remainder of " + nm(in.rs1) + " divided by the second operand; put it in " + nm(in.rd);
+                        res = a % b;
                         break;
-                    case AND: res = a & b; opsym = "&"; t.english = "Bitwise AND of " + nm(in.rs1) + " and the second operand; put it in " + nm(in.rd); break;
-                    case OR: res = a | b; opsym = "|"; t.english = "Bitwise OR of " + nm(in.rs1) + " and the second operand; put it in " + nm(in.rd); break;
-                    case LSL: res = a << (b & 31); opsym = "<<"; t.english = "Shift " + nm(in.rs1) + " left by " + (b & 31) + " bits (zeros come in on the right); put it in " + nm(in.rd); break;
-                    case LSR: res = a >>> (b & 31); opsym = ">>>"; t.english = "Logical shift of " + nm(in.rs1) + " right by " + (b & 31) + " bits (zeros come in on the left); put it in " + nm(in.rd); break;
-                    default: res = a >> (b & 31); opsym = ">>"; t.english = "Arithmetic shift of " + nm(in.rs1) + " right by " + (b & 31) + " bits (the sign bit is copied in); put it in " + nm(in.rd); break;
+                    case AND: res = a & b; break;
+                    case OR: res = a | b; break;
+                    case LSL: res = a << (b & 31); break;
+                    case LSR: res = a >>> (b & 31); break;
+                    default: res = a >> (b & 31); break;
                 }
-                boolean shift = in.op == Opcode.LSL || in.op == Opcode.LSR || in.op == Opcode.ASR;
-                t.execute = "ALU: " + a + " " + opsym + " " + (shift ? (b & 31) : b) + " = " + res + (res < 0 || res > 9 ? " (" + hex(res) + ")" : "");
+                t.result = res;
                 writeReg(in.rd, res, t, u);
-                t.writeback = nm(in.rd) + " ← " + res;
-                t.effect = nm(in.rd) + " ← " + res;
                 break;
             }
-            case MOV: case NOT: {
+            case MOV: case NOT:
                 b = src2(in);
-                t.operands = "Decode " + in.mnemonic() + " (opcode " + bin5(in.op.code) + ", I=" + (in.immediate ? 1 : 0)
-                        + "). Source operand: " + src2Text(in);
-                if (in.op == Opcode.MOV) {
-                    res = b;
-                    t.execute = "ALU passes the operand through: " + res;
-                    t.english = "Copy the operand into " + nm(in.rd);
-                } else {
-                    res = ~b;
-                    t.execute = "ALU: bitwise NOT of " + b + " (" + hex(b) + ") = " + res + " (" + hex(res) + ")";
-                    t.english = "Flip every bit of the operand and put the result in " + nm(in.rd);
-                }
+                res = in.op == Opcode.MOV ? b : ~b;
+                t.b = b;
+                t.result = res;
                 writeReg(in.rd, res, t, u);
-                t.writeback = nm(in.rd) + " ← " + res;
-                t.effect = nm(in.rd) + " ← " + res;
                 break;
-            }
             case CMP: {
                 a = regs[in.rs1];
                 b = src2(in);
-                t.operands = "Decode cmp. Read " + nm(in.rs1) + " = " + a + "; second operand: " + src2Text(in);
                 boolean e = a == b, gt = a > b;
-                t.execute = "ALU subtracts and sets flags (signed): " + a + " vs " + b + " → E = " + (e ? 1 : 0) + ", GT = " + (gt ? 1 : 0);
-                t.english = "Compare " + nm(in.rs1) + " with the second operand; set flag E if equal, GT if greater (signed)";
+                t.a = a;
+                t.b = b;
                 t.flagsChanged = e != flagE || gt != flagGT;
                 flagE = e;
                 flagGT = gt;
                 t.flagE = e;
                 t.flagGT = gt;
-                t.writeback = "Flags ← E=" + (e ? 1 : 0) + " GT=" + (gt ? 1 : 0) + " (no register written)";
-                t.effect = "E=" + (e ? 1 : 0) + " GT=" + (gt ? 1 : 0);
                 break;
             }
             case LD: case ST: {
                 int base = regs[in.rs1];
-                int off = in.effectiveImmediate();
-                int address = base + off;
-                boolean load = in.op == Opcode.LD;
-                t.operands = "Decode " + in.op.mnemonic() + " (opcode " + bin5(in.op.code) + "). Base " + nm(in.rs1) + " = " + base
-                        + ", offset " + off + (load ? "" : ", data " + nm(in.rd) + " = " + regs[in.rd]);
-                t.execute = "Address = base + offset = " + base + " + " + off + " = " + address + " (" + hex(address) + ")";
+                int address = base + in.effectiveImmediate();
+                t.a = base;
+                t.memAddress = address;
                 if (address < 0) {
                     throw new ExecError("Memory address " + address + " is negative; memory addresses start at 0. Check the base register and offset.");
                 }
                 if (config.enforceAlignment && (address & 3) != 0) {
                     throw new ExecError("Misaligned access: " + hex(address) + " is not a multiple of 4. ld/st move whole 4-byte words, so the address must be word-aligned (this check can be switched off in Settings).");
                 }
-                t.memAddress = address;
                 u.memAddr = address;
-                if (load) {
+                if (in.op == Opcode.LD) {
                     int v = memory.readWord(address);
                     if (!memory.isWordDefined(address)) {
                         t.warning = "Read from " + hex(address) + ", which was never written; it holds 0";
                     }
                     t.memKind = MemKind.READ;
                     t.memValue = v;
-                    t.memoryStage = "Read word at " + hex(address) + " → " + v;
                     writeReg(in.rd, v, t, u);
-                    t.writeback = nm(in.rd) + " ← " + v;
-                    t.effect = nm(in.rd) + " ← mem[" + hex(address) + "] = " + v;
-                    t.english = "Load the word at memory address base+offset into " + nm(in.rd);
                     u.wasLoad = true;
                 } else {
                     int v = regs[in.rd];
@@ -440,40 +395,16 @@ public final class Cpu {
                     memory.writeWord(address, v);
                     t.memKind = MemKind.WRITE;
                     t.memValue = v;
-                    t.memoryStage = "Write " + v + " to word at " + hex(address);
-                    t.writeback = "— (a store does not write a register)";
-                    t.effect = "mem[" + hex(address) + "] ← " + v;
-                    t.english = "Store the value of " + nm(in.rd) + " into the memory word at address base+offset";
                     u.wasStore = true;
                 }
                 break;
             }
             case BEQ: case BGT: case B: {
                 t.isBranch = true;
-                boolean taken;
-                String cond;
-                if (in.op == Opcode.B) {
-                    taken = true;
-                    cond = "unconditional";
-                    t.operands = "Decode b. No condition to check.";
-                    t.english = "Jump to " + describeTarget(in);
-                } else if (in.op == Opcode.BEQ) {
-                    taken = flagE;
-                    cond = "E == 1?";
-                    t.operands = "Decode beq. Read flags: E = " + (flagE ? 1 : 0) + ", GT = " + (flagGT ? 1 : 0);
-                    t.english = "If the last cmp found the operands equal (E = 1), jump to " + describeTarget(in) + "; otherwise continue";
-                } else {
-                    taken = flagGT;
-                    cond = "GT == 1?";
-                    t.operands = "Decode bgt. Read flags: E = " + (flagE ? 1 : 0) + ", GT = " + (flagGT ? 1 : 0);
-                    t.english = "If the last cmp found the first operand greater (GT = 1), jump to " + describeTarget(in) + "; otherwise continue";
-                }
+                boolean taken = in.op == Opcode.B || (in.op == Opcode.BEQ ? flagE : flagGT);
                 t.branchTaken = taken;
-                t.execute = "Branch target = PC + offset×4 = " + addr(in.target) + "; condition " + cond + " → " + (taken ? "taken" : "not taken");
                 t.nextPc = taken ? in.target : pc + 4;
                 u.taken = taken;
-                t.writeback = "PC ← " + addr(t.nextPc) + (taken ? "" : " (fall through)");
-                t.effect = taken ? "PC ← " + addr(in.target) + " (taken)" : "not taken";
                 if (taken) {
                     stats.branchesTaken++;
                 } else {
@@ -481,35 +412,25 @@ public final class Cpu {
                 }
                 break;
             }
-            case CALL: {
+            case CALL:
                 t.isBranch = true;
                 t.branchTaken = true;
-                t.operands = "Decode call. Target = " + addr(in.target) + " (" + program.describeAddress(in.target) + ")";
-                t.execute = "Return address = PC + 4 = " + addr(pc + 4);
                 writeReg(RA, pc + 4, t, u);
-                t.writeback = "ra ← " + addr(pc + 4) + ", PC ← " + addr(in.target);
                 t.nextPc = in.target;
-                t.english = "Call " + describeTarget(in) + ": remember where to come back in ra, then jump";
-                t.effect = "ra ← " + addr(pc + 4) + ", PC ← " + addr(in.target);
                 callStack.add(new Frame(pc, in.target, pc + 4, regs[SP]));
                 u.callOp = 1;
                 stats.calls++;
                 break;
-            }
             case RET: {
                 t.isBranch = true;
                 t.branchTaken = true;
                 int target = regs[RA];
-                t.operands = "Decode ret. Read ra = " + (target == HALT_ADDRESS ? "-1 (exit address)" : addr(target));
+                t.a = target;
                 if (target != HALT_ADDRESS && target != program.endAddress() && program.at(target) == null) {
                     throw new ExecError("ret jumped to " + hex(target) + ", which is not the address of an instruction. "
                             + "ra was probably overwritten: a function that calls another function must save ra on the stack first and restore it before ret.");
                 }
-                t.execute = "No computation: the target comes straight from ra";
                 t.nextPc = target;
-                t.writeback = "PC ← ra = " + (target == HALT_ADDRESS ? "exit" : addr(target));
-                t.english = target == HALT_ADDRESS ? "Return from main: the program ends" : "Return to the caller: jump to the address stored in ra";
-                t.effect = "PC ← " + (target == HALT_ADDRESS ? "exit" : addr(target));
                 if (!callStack.isEmpty()) {
                     u.popped = callStack.remove(callStack.size() - 1);
                     u.callOp = -1;
@@ -518,30 +439,18 @@ public final class Cpu {
                 break;
             }
             case NOP:
-                t.operands = "Decode nop.";
-                t.execute = "Nothing to compute";
-                t.writeback = "— (nothing written)";
-                t.english = "Do nothing for one instruction";
-                t.effect = "nothing";
                 break;
             case PRINT: {
                 int v = regs[in.rs1];
                 Print p = new Print(pc, in.rs1, v);
                 prints.add(p);
                 u.printed = true;
+                t.a = v;
                 t.printed = p.text;
-                t.operands = "Emulator extension .print. Read " + nm(in.rs1) + " = " + v;
-                t.execute = "Send the value to the console";
-                t.writeback = "— (console ← " + p.text + ")";
-                t.english = "Print the value of " + nm(in.rs1) + " on the console (not a real SimpleRISC instruction)";
-                t.effect = "print " + p.text;
                 break;
             }
             default:
                 throw new ExecError("Unsupported instruction");
-        }
-        if (in.op != Opcode.LD && in.op != Opcode.ST) {
-            t.memoryStage = "— (no memory access)";
         }
         if (in.op == Opcode.LD) {
             stats.loads++;
@@ -549,10 +458,6 @@ public final class Cpu {
             stats.stores++;
         }
         return true;
-    }
-
-    private String describeTarget(Instruction in) {
-        return program.describeAddress(in.target) + " (" + addr(in.target) + ")";
     }
 
     /** Undoes the last executed instruction. Returns the trace of the instruction before it (or null). */
@@ -623,10 +528,5 @@ public final class Cpu {
 
     static String addr(int v) {
         return v < 0 ? "-1" : String.format("0x%04X", v);
-    }
-
-    private static String bin5(int v) {
-        String s = Integer.toBinaryString(v);
-        return "00000".substring(s.length()) + s;
     }
 }

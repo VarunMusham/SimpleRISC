@@ -105,15 +105,15 @@ public final class Cli {
             }
             if (trace) {
                 out.println(String.format("%6d  %s  %-26s ; %s", t.index, Cpu.addr(t.pc), t.instruction,
-                        t.error != null ? "ERROR " + t.error : t.effect));
+                        t.error != null ? "ERROR " + t.error : t.effect()));
             }
             if (stages) {
-                out.println("#" + t.index + " " + Cpu.addr(t.pc) + "  " + t.instruction + "   (" + t.english + ")");
-                out.println("   IF: " + t.fetch);
-                out.println("   OF: " + t.operands);
-                out.println("   EX: " + t.execute);
-                out.println("   MA: " + t.memoryStage);
-                out.println("   RW: " + t.writeback);
+                out.println("#" + t.index + " " + Cpu.addr(t.pc) + "  " + t.instruction + "   (" + t.english() + ")");
+                out.println("   IF: " + t.fetch());
+                out.println("   OF: " + t.operands());
+                out.println("   EX: " + t.execute());
+                out.println("   MA: " + t.memoryStage());
+                out.println("   RW: " + t.writeback());
             }
             if (t.warning != null) {
                 err.println("warning (line " + t.instruction.line + "): " + t.warning);

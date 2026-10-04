@@ -70,6 +70,20 @@ public final class Assembler {
         return new Assembler().run(source);
     }
 
+    /**
+     * Returns the source lines with every comment replaced by spaces (same length), using exactly the
+     * comment rules of the assembler. Used by the editor for syntax colouring.
+     */
+    public static String[] maskComments(String source) {
+        Assembler a = new Assembler();
+        String[] lines = source.split("\r?\n", -1);
+        String[] masked = new String[lines.length];
+        for (int i = 0; i < lines.length; i++) {
+            masked[i] = a.stripComments(lines[i]);
+        }
+        return masked;
+    }
+
     public static String normalizeLabel(String name) {
         String n = name.trim();
         if (n.startsWith(".")) {

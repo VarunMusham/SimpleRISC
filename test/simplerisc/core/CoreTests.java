@@ -401,17 +401,17 @@ public final class CoreTests {
         t.step();
         t.step();
         StepTrace tr = t.step();
-        eq("ALU stage text", "ALU: 7 + 5 = 12 (0xC)", tr.execute);
-        eq("writeback", "r3 ← 12", tr.writeback);
+        eq("ALU stage text", "ALU: 7 + 5 = 12 (0xC)", tr.execute());
+        eq("writeback", "r3 ← 12", tr.writeback());
         eq("regWritten", 3, tr.regWritten);
-        check("fetch mentions the machine word", tr.fetch.contains(String.format("0x%08X", tr.word)));
-        check("operands mention register values", tr.operands.contains("r1 = 7") && tr.operands.contains("r2 = 5"));
-        check("english mentions the destination", tr.english.contains("r3"));
+        check("fetch mentions the machine word", tr.fetch().contains(String.format("0x%08X", tr.word)));
+        check("operands mention register values", tr.operands().contains("r1 = 7") && tr.operands().contains("r2 = 5"));
+        check("english mentions the destination", tr.english().contains("r3"));
         Cpu m = load(".main:\n mov r0, 8\n mov r1, 9\n st r1, 4[r0]\n");
         m.step();
         m.step();
         tr = m.step();
-        eq("store memory stage", "Write 9 to word at 0xC", tr.memoryStage);
+        eq("store memory stage", "Write 9 to word at 0xC", tr.memoryStage());
         eq("store address", 12, tr.memAddress);
     }
 
