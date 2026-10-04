@@ -50,7 +50,7 @@ public final class Machine {
     private static final int[] SPEED_DELAY = {1000, 500, 200, 100, 1};
     public static final int FAST = 4;
     private static final int TRACE_LIMIT = 10000;
-    private static final int FAST_CHUNK = 20000;
+    private static final int FAST_CHUNK = 50000;
 
     public final Cpu.Config config = new Cpu.Config();
     private final List<Listener> listeners = new ArrayList<Listener>();

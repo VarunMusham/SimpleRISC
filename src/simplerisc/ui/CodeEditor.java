@@ -3,7 +3,6 @@ package simplerisc.ui;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics;
-import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.Shape;
 import java.awt.event.ActionEvent;
@@ -13,9 +12,7 @@ import java.awt.event.MouseWheelEvent;
 import java.awt.event.MouseWheelListener;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.swing.AbstractAction;
@@ -229,10 +226,6 @@ public final class CodeEditor extends javax.swing.JTextPane {
         StyleConstants.setItalic(com, true);
         restyle();
         refreshMarks();
-    }
-
-    public int lineHeightPx() {
-        return getFontMetrics(getFont()).getHeight();
     }
 
     @Override
@@ -501,22 +494,13 @@ public final class CodeEditor extends javax.swing.JTextPane {
         return null;
     }
 
-    public Set<Integer> linesWithMarks() {
-        Set<Integer> s = new HashSet<Integer>();
-        if (program != null) {
-            for (Diagnostic d : program.diagnostics) {
-                s.add(d.line);
-            }
-        }
-        return s;
-    }
-
-    public Point pointOfLine(int line) {
+    /** Position of the start of a line in editor coordinates (used by the screenshot tool). */
+    public java.awt.Point pointOfLine(int line) {
         try {
             Rectangle r = modelToView(lineStart(line));
-            return new Point(r.x, r.y);
+            return new java.awt.Point(r.x, r.y);
         } catch (BadLocationException e) {
-            return new Point(0, 0);
+            return new java.awt.Point(0, 0);
         }
     }
 }

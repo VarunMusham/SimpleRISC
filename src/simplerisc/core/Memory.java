@@ -71,10 +71,6 @@ public final class Memory {
         }
     }
 
-    public int definedByteCount() {
-        return bytes.size();
-    }
-
     /** Word-aligned addresses that contain at least one defined byte, ascending. */
     public List<Integer> definedWordAddresses() {
         TreeSet<Integer> words = new TreeSet<Integer>();

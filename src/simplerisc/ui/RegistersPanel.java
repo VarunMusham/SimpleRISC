@@ -162,14 +162,10 @@ public final class RegistersPanel extends JPanel implements Machine.Listener, Th
         if (lastMode != machine.mode()) {
             lastMode = machine.mode();
             model.fireTableStructureChanged();
-            applyColumnWidths();
+            Tables.setWidths(table, 90, 230, 130);
         } else if (!table.isEditing()) {
             model.fireTableDataChanged();
         }
-    }
-
-    private void applyColumnWidths() {
-        Tables.setWidths(table, 90, 230, 130);
     }
 
     @Override

@@ -1,6 +1,5 @@
 package simplerisc.ui;
 
-import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
@@ -10,7 +9,6 @@ import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -45,6 +43,32 @@ public final class Gutter extends JComponent {
             }
         });
         setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+        editor.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            private int digits = 3;
+
+            private void check() {
+                int d = Integer.toString(Gutter.this.editor.lineCount()).length();
+                if (d != digits) {
+                    digits = d;
+                    revalidate();
+                }
+                repaint();
+            }
+
+            @Override
+            public void insertUpdate(javax.swing.event.DocumentEvent e) {
+                check();
+            }
+
+            @Override
+            public void removeUpdate(javax.swing.event.DocumentEvent e) {
+                check();
+            }
+
+            @Override
+            public void changedUpdate(javax.swing.event.DocumentEvent e) {
+            }
+        });
     }
 
     public void setOnLineClicked(java.util.function.IntConsumer c) {
@@ -141,9 +165,5 @@ public final class Gutter extends JComponent {
                 g.fillRect(x + 4, cy - 2, 2, 4);
             }
         }
-    }
-
-    public Set<Integer> breakpoints() {
-        return Collections.unmodifiableSet(breakpoints);
     }
 }

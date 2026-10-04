@@ -96,12 +96,9 @@ public final class FieldStrip extends JComponent implements Themed {
         }
         g.setFont(small);
         g.setColor(theme.muted);
-        g.drawString("bit 31", 4, y + boxH + sm(g) + 2);
+        int baseline = y + boxH + g.getFontMetrics().getAscent() + 2;
+        g.drawString("bit 31", 4, baseline);
         String right = "bit 0";
-        g.drawString(right, getWidth() - 4 - g.getFontMetrics().stringWidth(right), y + boxH + sm(g) + 2);
-    }
-
-    private int sm(Graphics2D g) {
-        return g.getFontMetrics().getAscent();
+        g.drawString(right, getWidth() - 4 - g.getFontMetrics().stringWidth(right), baseline);
     }
 }

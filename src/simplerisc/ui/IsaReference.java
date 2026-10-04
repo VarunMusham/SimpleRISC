@@ -114,7 +114,7 @@ public final class IsaReference {
                 }
                 group = e.group;
                 sb.append("<h3 style='color:").append(accent).append(";'>").append(group).append("</h3>");
-                sb.append("<table cellpadding='4' cellspacing='0' border='1' style='border-color:").append(grid).append(";border-collapse:collapse;'>");
+                sb.append("<table width='100%' cellpadding='4' cellspacing='0' border='1' style='border-color:").append(grid).append(";border-collapse:collapse;'>");
             }
             sb.append("<tr><td><tt><b>").append(esc(e.syntax)).append("</b></tt></td><td>").append(esc(e.meaning))
               .append("</td><td style='color:").append(muted).append(";'><tt>").append(esc(e.example)).append("</tt></td></tr>");

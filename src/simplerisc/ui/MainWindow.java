@@ -1,9 +1,7 @@
 package simplerisc.ui;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
@@ -172,7 +170,11 @@ public final class MainWindow extends JFrame implements Machine.Listener {
         fontSize = Math.max(MIN_FONT, Math.min(MAX_FONT, Prefs.getInt("fontSize", DEFAULT_FONT)));
         machine.config.enforceAlignment = Prefs.getBool("enforceAlignment", true);
         machine.setSpeed(Prefs.getInt("speed", Machine.FAST));
-        machine.setMaxSteps(Long.parseLong(Prefs.get("maxSteps", "1000000")));
+        try {
+            machine.setMaxSteps(Long.parseLong(Prefs.get("maxSteps", "1000000")));
+        } catch (NumberFormatException e) {
+            machine.setMaxSteps(1000000);
+        }
         try {
             machine.setMode(Fmt.Mode.valueOf(Prefs.get("mode", Fmt.Mode.DECIMAL.name())));
         } catch (IllegalArgumentException e) {
@@ -690,7 +692,7 @@ public final class MainWindow extends JFrame implements Machine.Listener {
     }
 
     private void loadExample(Examples.Example ex) {
-        machine.setBanner(ex.about);
+        machine.setBanner(ex.title + " – " + ex.about);
         loadSource(ex.source, null);
         setTitle(ex.title + " – SimpleRISC Emulator");
         dirty = false;

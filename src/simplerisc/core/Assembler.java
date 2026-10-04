@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import simplerisc.core.Diagnostic.Severity;
-import simplerisc.core.Opcode.Format;
 import simplerisc.core.Opcode.Modifier;
 
 /**

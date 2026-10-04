@@ -38,7 +38,6 @@ public final class ConsolePanel extends JTabbedPane implements Machine.Listener,
         }
     };
     private Theme theme = Theme.LIGHT;
-    private int fontSize = 14;
 
     private final AbstractTableModel problemModel = new AbstractTableModel() {
         private static final long serialVersionUID = 1L;
@@ -168,7 +167,6 @@ public final class ConsolePanel extends JTabbedPane implements Machine.Listener,
     @Override
     public void applyTheme(final Theme t, int size) {
         theme = t;
-        fontSize = size;
         output.setBackground(t.bg);
         output.setFont(new Font(Font.MONOSPACED, Font.PLAIN, size));
         Tables.apply(problems, t, size, new Tables.Style() {

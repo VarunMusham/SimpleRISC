@@ -1,5 +1,9 @@
 # SimpleRISC Emulator – Enhancement Plan
 
+> **Status: implemented on branch `dev`** (all items of sections 3.1–3.3 are done, see the notes at the end of
+> this file for the few deliberate deviations). Run `./run_tests.sh` for the ~550 automated checks and
+> `./build.sh` to build; see `README.md` and `docs/USER_GUIDE.md`.
+
 Goal: make the emulator a good **teaching instrument** for the lecture hall (projector-friendly,
 every step explainable) and for the **lab** (students debug their own programs, TAs can
 auto-check them).
@@ -107,3 +111,21 @@ docs/                       this plan, ISA reference, user guide
 * Known odd legacy test: `Testcases/immediate.inp` contains `mov r1, 0x1E 1` (invalid syntax that the
   old tokenizer glued into a number); it is kept but reported as an assembler error, with the
   expected message recorded in the test-suite.
+
+## 6. Implementation notes and deviations (added after implementation)
+
+* **Stage panel** is textual (five cards with the real values), as planned; no graphical datapath.
+* **Step over / step out / run to cursor** execute synchronously (no animation); only *Run* is animated by the speed setting.
+* **Execution trace**: single steps are logged one by one; after a multi-instruction action (step over, fast run)
+  the table shows the last instruction plus a "… N instructions not listed" row. Undo history is kept for the
+  last 200,000 instructions.
+* **Themes** recolour the content areas (editor, tables, panels); the menu bar and toolbar follow the
+  Java look-and-feel of the platform.
+* **Breakpoints** are tracked by source line; a breakpoint on a label-only line stops at the next instruction.
+  Lines are not renumbered when text is inserted above them.
+* **Not done** (listed as out of scope or follow-ups): find/replace in the editor, `.data` / `.word` directives for
+  pre-initialised memory (use `st` or edit registers/memory by hand), byte loads/stores, pipeline hazard
+  visualisation, deleting the stale legacy binaries (`emuSimpleRisc.jar`, `dist/`, `emuSimpleRisc/*.class`).
+* Besides `immediate.inp`, the "stress" programs `Testcases/newtestcases/amrstrong.asm` and `loadstore.asm` also rely on
+  spaces inside hex numbers (`0x 00  0A`) and now report a syntax error; the two `Testcases/modified test cases/*.txt`
+  files are deliberately broken programs and are reported with precise messages.

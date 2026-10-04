@@ -34,6 +34,31 @@ public final class Screenshots {
         System.out.println("saved " + name);
     }
 
+    static void key(Robot r, int code, boolean shift) {
+        key(r, code, shift, false);
+    }
+
+    static void key(Robot r, int code, boolean shift, boolean ctrl) {
+        if (shift) {
+            r.keyPress(java.awt.event.KeyEvent.VK_SHIFT);
+        }
+        if (ctrl) {
+            r.keyPress(java.awt.event.KeyEvent.VK_CONTROL);
+        }
+        r.keyPress(code);
+        r.keyRelease(code);
+        if (ctrl) {
+            r.keyRelease(java.awt.event.KeyEvent.VK_CONTROL);
+        }
+        if (shift) {
+            r.keyRelease(java.awt.event.KeyEvent.VK_SHIFT);
+        }
+    }
+
+    static void report(String what, boolean ok) {
+        System.out.println((ok ? "PASS  " : "FAIL  ") + what);
+    }
+
     static void tab(final int i) throws Exception {
         ui(new Runnable() {
             @Override
@@ -128,6 +153,66 @@ public final class Screenshots {
             load(".main:\n    mov r1, 7\n    mov r2, 0\n    div r3, r1, r2\n    .print r3\n");
             steps(3);
             shot("runtime_error");
+        } else if (name.equals("interaction")) {
+            final Robot robot = new Robot();
+            robot.setAutoDelay(60);
+            load(".main:\n    mov r1, 1\n    mov r2, 2\n    mov r3, 3\n    mov r4, 4\n");
+            java.awt.Point p = w.editor().getLocationOnScreen();
+            robot.mouseMove(p.x + 200, p.y + 60);
+            robot.mousePress(java.awt.event.InputEvent.BUTTON1_DOWN_MASK);
+            robot.mouseRelease(java.awt.event.InputEvent.BUTTON1_DOWN_MASK);
+            Thread.sleep(300);
+            key(robot, java.awt.event.KeyEvent.VK_F7, false);
+            key(robot, java.awt.event.KeyEvent.VK_F7, false);
+            Thread.sleep(300);
+            report("F7 steps twice", w.machine().cpu().stats.instructions == 2);
+            key(robot, java.awt.event.KeyEvent.VK_F7, true);
+            Thread.sleep(300);
+            report("Shift+F7 steps back", w.machine().cpu().stats.instructions == 1);
+            // gutter click on line 4 toggles a breakpoint
+            java.awt.Point g = w.editor().getLocationOnScreen();
+            java.awt.Point lp = w.editor().pointOfLine(4);
+            robot.mouseMove(g.x - 40, g.y + lp.y + 8);
+            robot.mousePress(java.awt.event.InputEvent.BUTTON1_DOWN_MASK);
+            robot.mouseRelease(java.awt.event.InputEvent.BUTTON1_DOWN_MASK);
+            Thread.sleep(300);
+            report("gutter click sets breakpoint on line 4", w.machine().breakpointLines().contains(4));
+            key(robot, java.awt.event.KeyEvent.VK_F5, false);
+            Thread.sleep(800);
+            report("F5 runs to the breakpoint", w.machine().currentLine() == 4 && !w.machine().isRunning());
+            robot.mouseMove(g.x - 40, g.y + lp.y + 8);
+            robot.mousePress(java.awt.event.InputEvent.BUTTON1_DOWN_MASK);
+            robot.mouseRelease(java.awt.event.InputEvent.BUTTON1_DOWN_MASK);
+            Thread.sleep(300);
+            report("second gutter click clears it", w.machine().breakpointLines().isEmpty());
+            key(robot, java.awt.event.KeyEvent.VK_F5, false);
+            Thread.sleep(800);
+            report("F5 finishes the program", w.machine().cpu().status() == simplerisc.core.Cpu.Status.HALTED);
+            key(robot, java.awt.event.KeyEvent.VK_R, false, true);
+            Thread.sleep(300);
+            report("Ctrl+R resets", w.machine().cpu().stats.instructions == 0);
+            // typing in the editor re-assembles and shows the error
+            robot.mouseMove(p.x + 200, p.y + 60);
+            robot.mousePress(java.awt.event.InputEvent.BUTTON1_DOWN_MASK);
+            robot.mouseRelease(java.awt.event.InputEvent.BUTTON1_DOWN_MASK);
+            key(robot, java.awt.event.KeyEvent.VK_END, false, true);
+            for (char c : "movv".toCharArray()) {
+                key(robot, java.awt.event.KeyEvent.getExtendedKeyCodeForChar(c), false);
+            }
+            Thread.sleep(900);
+            report("typing a bad mnemonic is reported live", w.machine().program().hasErrors());
+            shot("interaction");
+        } else if (name.equals("help")) {
+            ui(new Runnable() {
+                @Override
+                public void run() {
+                    HelpDialogs.reference(w, Theme.LIGHT);
+                }
+            });
+            Thread.sleep(800);
+            BufferedImage img = new Robot().createScreenCapture(new Rectangle(0, 0, 1600, 1000));
+            ImageIO.write(img, "png", new File(outDir, "help.png"));
+            System.out.println("saved help");
         } else if (name.equals("themes")) {
             ui(new Runnable() {
                 @Override
